@@ -5,9 +5,9 @@ def run():
     app = build_graph()
 
     state = {
-        "source_code": "for i in range(3): print(i)",
-        "source_language": "java",
-        "target_language": "c"
+        "source_code": 'print("hello world")',
+        "source_language": "python",
+        "target_language": "javascript"
     }
 
     result = app.invoke(state)

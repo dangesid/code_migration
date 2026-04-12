@@ -58,10 +58,6 @@ def generate_ir(state: GraphState) -> dict:
         elif "while" in node_type:
             ir.append(create_while_ir(text, []))
 
-        # 🔁 IF CONDITION
-        elif "if" in node_type:
-            ir.append(create_if_ir(text, []))
-
         # 🔁 FUNCTION CALL
         elif node_type == "call":
             func_name = node.get("children", [{}])[0].get("text", "func")
@@ -70,11 +66,16 @@ def generate_ir(state: GraphState) -> dict:
             for arg_node in node.get("children", []):
                 if arg_node.get("type") == "argument_list":
                     for sub in arg_node.get("children", []):
+                        
+                        # ✅ identifiers
                         if sub.get("type") == "identifier":
                             args.append(sub.get("text"))
 
-            ir.append(create_function_call_ir(func_name, args))
+                        # ✅ strings (FIX 🔥)
+                        elif sub.get("type") == "string":
+                            args.append(sub.get("text").strip('"'))
 
+            ir.append(create_function_call_ir(func_name, args))
         # 🔁 ASSIGNMENT (basic)
         elif "assignment" in node_type:
             parts = text.split("=")
