@@ -27,5 +27,4 @@ def parse_code(state: GraphState) -> GraphState:
 
     ast_dict = node_to_dict(tree.root_node)
 
-    state["ast"] = ast_dict
-    return state
+    return {"ast": ast_dict}

@@ -30,5 +30,4 @@ def map_semantics(state: GraphState) -> GraphState:
         else:
             mapped_ir.append(node)
 
-    state["mapped_ir"] = mapped_ir
-    return state
+    return {"mapped_ir": mapped_ir}

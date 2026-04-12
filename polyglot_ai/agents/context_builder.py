@@ -44,5 +44,4 @@ def build_context(state: GraphState) -> GraphState:
     context["variables"] = list(context["variables"])
     context["function_calls"] = list(context["function_calls"])
 
-    state["context"] = context
-    return state
+    return {"context": context}

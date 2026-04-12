@@ -45,5 +45,4 @@ def generate_ir(state: GraphState) -> GraphState:
 
         ir.append(create_loop_ir(iterator or "i", 0, loop_end, body))
 
-    state["ir"] = ir
-    return state
+    return {"ir": ir}
