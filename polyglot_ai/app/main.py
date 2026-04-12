@@ -6,8 +6,8 @@ def run():
 
     state = {
         "source_code": "for i in range(3): print(i)",
-        "source_language": "python",
-        "target_language": "java"
+        "source_language": "java",
+        "target_language": "c"
     }
 
     result = app.invoke(state)
