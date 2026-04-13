@@ -1,23 +1,41 @@
-from tree_sitter_languages import get_language, get_parser
+from tree_sitter import Parser, Language
+
+# Import language bindings
+import tree_sitter_python
+import tree_sitter_javascript
+import tree_sitter_c
+import tree_sitter_cpp
+import tree_sitter_java
+
+
+def load_language(lang_module):
+    """
+    Converts PyCapsule → Language object
+    """
+    return Language(lang_module.language())
+
 
 LANGUAGE_MAP = {
-    "python": "python",
-    "java": "java",
-    "c": "c",
-    "cpp":"cpp",
-    "javascript": "javascript",
+    "python": load_language(tree_sitter_python),
+    "javascript": load_language(tree_sitter_javascript),
+    "c": load_language(tree_sitter_c),
+    "cpp": load_language(tree_sitter_cpp),
+    "java": load_language(tree_sitter_java),
 }
+
+
 def get_tree_sitter_parser(language: str):
-    """
-    Returns a tree-sitter parser for given langauge
-    """
+    language = language.lower()
 
     if language not in LANGUAGE_MAP:
         supported = ", ".join(LANGUAGE_MAP.keys())
         raise ValueError(
             f"Unsupported language: '{language}'. Supported languages: {supported}"
-    )
-    # lang = get_language(LANGUAGE_MAP[language])
-    parser = get_parser(LANGUAGE_MAP[language])
+        )
+
+    parser = Parser()
+
+    # ✅ Now correct type
+    parser.language = LANGUAGE_MAP[language]
 
     return parser

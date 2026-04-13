@@ -2,34 +2,55 @@ from langgraph.graph import StateGraph, END
 
 from app.state import GraphState
 
-# Import agents
-from agents.parser import parse_code
-from agents.context_builder import build_context
-from agents.ir_generator import generate_ir
-from agents.semantic_mapper import map_semantics
+# Agents
+from agents.anonymizer import anonymize_code
+from agents.understanding_agent import understanding_agent
+from agents.ir_normalizer import normalize_ir
 from agents.code_generator import generate_code
 from agents.validator import validate_code
+from agents.correction_agent import correct_code
+
+
+def should_correct(state: GraphState):
+    """
+    Decide whether to trigger correction loop
+    """
+
+    if state.get("needs_correction") and state.get("iteration", 0) < 2:
+        return "correct"
+    return "end"
 
 
 def build_graph():
     workflow = StateGraph(GraphState)
 
-    # ✅ Wrap nodes (IMPORTANT for LangGraph)
-    workflow.add_node("parser", lambda state: parse_code(state))
-    workflow.add_node("context", lambda state: build_context(state))
-    workflow.add_node("ir_generator", lambda state: generate_ir(state))
-    workflow.add_node("semantic_mapper", lambda state: map_semantics(state))
-    workflow.add_node("code_generator", lambda state: generate_code(state))
-    workflow.add_node("validator", lambda state: validate_code(state))
+    # 🔹 Nodes
+    workflow.add_node("anonymizer", anonymize_code)
+    workflow.add_node("understanding", understanding_agent)
+    workflow.add_node("normalizer", normalize_ir)
+    workflow.add_node("generator", generate_code)
+    workflow.add_node("validator", validate_code)
+    workflow.add_node("corrector", correct_code)
 
-    # Flow
-    workflow.set_entry_point("parser")
+    # 🔹 Entry
+    workflow.set_entry_point("anonymizer")
 
-    workflow.add_edge("parser", "context")
-    workflow.add_edge("context", "ir_generator")
-    workflow.add_edge("ir_generator", "semantic_mapper")
-    workflow.add_edge("semantic_mapper", "code_generator")
-    workflow.add_edge("code_generator", "validator")
-    workflow.add_edge("validator", END)
+    # 🔹 Flow
+    workflow.add_edge("anonymizer", "understanding")
+    workflow.add_edge("understanding", "normalizer")
+    workflow.add_edge("normalizer", "generator")
+    workflow.add_edge("generator", "validator")
+
+    # 🔁 Conditional loop
+    workflow.add_conditional_edges(
+        "validator",
+        should_correct,
+        {
+            "correct": "corrector",
+            "end": END
+        }
+    )
+
+    workflow.add_edge("corrector", "validator")
 
     return workflow.compile()

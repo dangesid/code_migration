@@ -3,42 +3,108 @@ from llm.ollama_client import generate_with_ollama
 import json
 
 
-def generate_code(state: GraphState) -> dict:
+def clean_code(code: str) -> str:
     """
-    Converts mapped IR into target language code using LLM
+    Remove markdown if present
+    """
+    if not code:
+        return ""
+
+    code = code.strip()
+
+    if code.startswith("```"):
+        lines = code.split("\n")
+        return "\n".join(lines[1:-1]).strip()
+
+    return code
+
+
+def generate_code(state: GraphState) -> GraphState:
+    """
+    Generate code from IR or fallback to direct translation
     """
 
-    mapped_ir = state.get("mapped_ir", [])
-    target_lang = state.get("target_language", "").lower()
+    ir = state.get("ir")
+    source_code = state.get("source_code")
+    source_lang = state.get("source_language")
+    target_lang = state.get("target_language")
 
-    prompt = f"""
-You are a code generator.
+    # 🔥 =========================
+    # 🟢 IR-BASED GENERATION
+    # 🔥 =========================
+    if ir and any(ir.values()):
+        print("🧠 Using IR-based generation")
 
-Convert the following IR into simple {target_lang} code.
+        prompt = f"""
+You are a compiler backend.
 
-IMPORTANT RULES:
-- DO NOT recreate IR
-- DO NOT create arrays or objects
-- DO NOT explain anything
-- DO NOT wrap in functions unless needed
-- ONLY produce equivalent executable code
+Convert the following INTERMEDIATE REPRESENTATION (IR)
+into a complete {target_lang} program.
 
-Examples:
-IR:
-{{"type": "function_call", "name": "print", "args": ["hello"]}}
-
-Output (python):
-print("hello")
-
-Output (javascript):
-console.log("hello")
-
-Now convert:
+STRICT RULES:
+- Output ONLY code
+- No explanation
+- No markdown
+- Must be COMPLETE and executable
+- Preserve logic exactly
+- Include entry point (main function) if required
 
 IR:
-{json.dumps(mapped_ir, indent=2)}
+{json.dumps(ir, indent=2)}
 """
 
-    generated_code = generate_with_ollama(prompt)
+        code = generate_with_ollama(prompt)
+        code = clean_code(code)
 
-    return {"generated_code": generated_code}
+        state["generated_code"] = code
+        return state
+
+    # 🔥 =========================
+    # 🔴 FULL FALLBACK (ANY LANGUAGE)
+    # 🔥 =========================
+    print("🚀 Using FULL LLM fallback")
+
+    prompt = f"""
+You are a compiler backend.
+
+Convert the following INTERMEDIATE REPRESENTATION (IR)
+into a correct {target_lang} program.
+
+CRITICAL RULES:
+- Output ONLY code
+- No explanation
+- No markdown
+- Must be COMPLETE and executable
+- Preserve logic EXACTLY
+
+LOOP RULES:
+- If "inclusive": false → use < end
+- If "inclusive": true → use <= end
+
+FUNCTION RULES:
+- DO NOT create helper functions like print()
+- Use native language functions only:
+  - Java → System.out.println
+  - Python → print
+  - C → printf
+  - JavaScript → console.log
+
+DATA RULE:
+- Use arguments EXACTLY from IR
+- NEVER modify string values
+- NEVER replace values (like "hello" → 'a')
+
+IMPORTANT:
+- Do NOT change loop bounds
+- Do NOT add extra iterations
+- Do NOT invent logic
+
+IR:
+{json.dumps(ir, indent=2)}
+"""
+
+    code = generate_with_ollama(prompt)
+    code = clean_code(code)
+
+    state["generated_code"] = code
+    return state

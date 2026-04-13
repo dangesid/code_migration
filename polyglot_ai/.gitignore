@@ -1,5 +1,5 @@
 # Virtual environment
-venv/
+venv_l2l/
 .env
 
 # Python cache
